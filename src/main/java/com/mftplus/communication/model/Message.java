@@ -30,7 +30,7 @@ public class Message extends BaseEntity {
 
     // زمان ویرایش پیام
     @Column
-    private Instant editAt;
+    private Instant editedAt;
 
     //وضعیت خوانده شدن پیام
 //    @Builder.Default
