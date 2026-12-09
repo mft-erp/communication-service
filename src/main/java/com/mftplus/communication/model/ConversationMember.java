@@ -17,22 +17,22 @@ import java.util.UUID;
 @SuperBuilder
 public class ConversationMember extends BaseEntity {
 
-    //======= فیلد های داخلی =======
-
-    //شناسه کاربر در گفتگو
-    @Column(nullable = false)
-    private UUID userId;
 
     //تاریخ و زمان پیوستن کاربر به گفتگو
     @Column(nullable = false)
     @Builder.Default
     private Instant joinedAt = Instant.now();
 
-    //تازیخ و زمان آخرین باری که کاربر گفتگو را خوانده
+    //تازیخ و زمان آخرین باری که کاربر گفتگو را خوانده است
     @Column
     private Instant lastReadAt;
 
-    //======= فیلد های ارجاعی =======
+
+    //شناسه کاربر در گفتگو
+    @Column(nullable = false)
+    private UUID userId;
+
+    // گفتگویی که کاربر در آن عضو است
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "conversation_id", nullable = false)
     private Conversation conversation;
