@@ -8,6 +8,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -23,7 +24,7 @@ public class Ticket extends BaseEntity{
 
 
     // شماره ی تیکت
-    @Column(nullable = false, unique = true, length = 50)
+    @Column(nullable = false, unique = true, length = 100)
     private String ticketNumber;
 
     // موضوع تیکت

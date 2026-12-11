@@ -41,7 +41,7 @@ public class Conversation extends BaseEntity {
     private List<ConversationMember> members = new ArrayList<>();
 
     //لیست پیام های رد و بدل شده در این گفتگو
-    @OneToMany(mappedBy = "coversation", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "conversation", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<Message> message = new ArrayList<>();
 
