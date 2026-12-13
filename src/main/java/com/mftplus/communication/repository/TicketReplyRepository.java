@@ -14,5 +14,6 @@ public interface TicketReplyRepository extends JpaRepository<TicketReply, UUID> 
     List<TicketReply> findByTicket_IdOrderByRepliedAtAsc(UUID ticketId);
 
     // دریافت پاسخ های ارسال شده توسط کاربر
-    List<TicketReply> findBySenderUSerId(UUID senderUserId);
+    List<TicketReply> findBySenderUserId(UUID senderUserId);
+
 }

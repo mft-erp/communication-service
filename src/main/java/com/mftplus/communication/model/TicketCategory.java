@@ -6,6 +6,7 @@ import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.Cascade;
 
 import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "ticket_categories")

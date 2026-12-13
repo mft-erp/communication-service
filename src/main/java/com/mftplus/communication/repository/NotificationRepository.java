@@ -15,4 +15,5 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
 
     //دیافت اعلان های خوانده نشده ی یک کاربر
     List<Notification> findAllByRecipientUserIdAndReadFalse(UUID recipientUserId);
+
 }
