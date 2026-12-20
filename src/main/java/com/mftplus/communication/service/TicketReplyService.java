@@ -3,53 +3,87 @@ package com.mftplus.communication.service;
 import com.mftplus.communication.exception.TicketReplyNotFoundException;
 import com.mftplus.communication.model.TicketReply;
 import com.mftplus.communication.repository.TicketReplyRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
 @Service
+@Transactional(readOnly = true)
 public class TicketReplyService {
 
-    // ریپازیتوری دسترسی به داده‌های پاسخ تیکت
-    private final TicketReplyRepository ticketReplyRepository;
+    private final TicketReplyRepository repository;
 
-    // سازنده صریح برای تزریق ریپازیتوری (Constructor Injection)
-    public TicketReplyService(TicketReplyRepository ticketReplyRepository) {
-        this.ticketReplyRepository = ticketReplyRepository;
+    public TicketReplyService(TicketReplyRepository repository) {
+        this.repository = repository;
     }
 
-    // ذخیره پاسخ تیکت
-    public TicketReply save(TicketReply ticketReply) {
-        return ticketReplyRepository.save(ticketReply);
-    }
+    // ==================== متدهای واکشی و جست‌وجو ====================
 
-    // دریافت همه پاسخ‌های ثبت‌شده
-    public List<TicketReply> findAll() {
-        return ticketReplyRepository.findAll();
-    }
-
-    // دریافت یک پاسخ با شناسه؛ در صورت عدم وجود، خطای اختصاصی داده شود
     public TicketReply findById(UUID id) {
-        return ticketReplyRepository.findById(id)
+        return repository.findById(id)
                 .orElseThrow(() -> new TicketReplyNotFoundException(id));
     }
 
-    // دریافت پاسخ‌های یک تیکت مرتب‌شده بر اساس زمان ارسال صعودی
-    public List<TicketReply> findByTicket_IdOrderByRepliedAtAsc(UUID ticketId) {
-        return ticketReplyRepository.findByTicket_IdOrderByRepliedAtAsc(ticketId);
+    public List<TicketReply> findAll() {
+        return repository.findAll();
     }
 
-    // دریافت پاسخ‌های ارسال‌شده توسط یک کاربر مشخص
+    public Page<TicketReply> findAll(Pageable pageable) {
+        return repository.findAll(pageable);
+    }
+
+    public List<TicketReply> findByTicketId(UUID ticketId) {
+        return repository.findByTicket_IdOrderByRepliedAtAsc(ticketId);
+    }
+
     public List<TicketReply> findBySenderUserId(UUID senderUserId) {
-        return ticketReplyRepository.findBySenderUserId(senderUserId);
+        return repository.findBySenderUserId(senderUserId);
     }
 
-    // حذف پاسخ تیکت با شناسه
+    // ==================== متدهای ثبت (Create) ====================
+
+    @Transactional
+    public TicketReply save(TicketReply reply) {
+        return repository.save(reply);
+    }
+
+    @Transactional
+    public List<TicketReply> saveAll(List<TicketReply> replies) {
+        return repository.saveAll(replies);
+    }
+
+    // ==================== متدهای به‌روزرسانی (Update) ====================
+
+    @Transactional
+    public TicketReply update(UUID id, TicketReply updatedReply) {
+        TicketReply existingReply = findById(id);
+
+        existingReply.setContent(updatedReply.getContent());
+
+        return repository.save(existingReply);
+    }
+
+    @Transactional
+    public List<TicketReply> updateAll(List<TicketReply> replies) {
+        return repository.saveAll(replies);
+    }
+
+    // ==================== متدهای حذف (Delete) ====================
+
+    @Transactional
     public void deleteById(UUID id) {
-        if (!ticketReplyRepository.existsById(id)) {
+        if (!repository.existsById(id)) {
             throw new TicketReplyNotFoundException(id);
         }
-        ticketReplyRepository.deleteById(id);
+        repository.deleteById(id);
+    }
+
+    @Transactional
+    public void deleteAllById(List<UUID> ids) {
+        repository.deleteAllById(ids);
     }
 }

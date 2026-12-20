@@ -3,54 +3,89 @@ package com.mftplus.communication.service;
 import com.mftplus.communication.exception.TicketHistoryNotFoundException;
 import com.mftplus.communication.model.TicketHistory;
 import com.mftplus.communication.repository.TicketHistoryRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
 @Service
+@Transactional(readOnly = true)
 public class TicketHistoryService {
 
-    // ریپازیتوری برای دسترسی به اطلاعات تاریخچه تیکت در دیتابیس
-    private final TicketHistoryRepository ticketHistoryRepository;
+    private final TicketHistoryRepository repository;
 
-    // سازنده برای تزریق ریپازیتوری به سرویس
-    public TicketHistoryService(TicketHistoryRepository ticketHistoryRepository) {
-        this.ticketHistoryRepository = ticketHistoryRepository;
+    public TicketHistoryService(TicketHistoryRepository repository) {
+        this.repository = repository;
     }
 
-    // ذخیره یک رکورد تاریخچه
-    public TicketHistory save(TicketHistory ticketHistory) {
-        return ticketHistoryRepository.save(ticketHistory);
-    }
+    // ==================== متدهای واکشی و جست‌وجو (Read) ====================
 
-    // دریافت تمام رکوردهای تاریخچه
-    public List<TicketHistory> findAll() {
-        return ticketHistoryRepository.findAll();
-    }
-
-    // دریافت یک رکورد تاریخچه بر اساس شناسه
     public TicketHistory findById(UUID id) {
-        return ticketHistoryRepository.findById(id)
+        return repository.findById(id)
                 .orElseThrow(() -> new TicketHistoryNotFoundException(id));
     }
 
-    // دریافت تاریخچه یک تیکت بر اساس زمان وقوع، از قدیمی به جدید
-    public List<TicketHistory> findAllByTicket_IdOrderByOccurredAtAsc(UUID ticketId) {
-        return ticketHistoryRepository.findAllByTicket_IdOrderByOccurredAtAsc(ticketId);
+    public List<TicketHistory> findAll() {
+        return repository.findAll();
     }
 
-    // دریافت تاریخچه عملیات انجام‌شده توسط یک کاربر
+    public Page<TicketHistory> findAll(Pageable pageable) {
+        return repository.findAll(pageable);
+    }
+
+    public List<TicketHistory> findByTicketId(UUID ticketId) {
+        return repository.findAllByTicket_IdOrderByOccurredAtAsc(ticketId);
+    }
+
     public List<TicketHistory> findByActorUserId(UUID actorUserId) {
-        return ticketHistoryRepository.findByActorUserId(actorUserId);
+        return repository.findByActorUserId(actorUserId);
     }
 
-    // حذف یک رکورد تاریخچه بر اساس شناسه
+    // ==================== متدهای ثبت (Create) ====================
+
+    @Transactional
+    public TicketHistory save(TicketHistory ticketHistory) {
+        return repository.save(ticketHistory);
+    }
+
+    @Transactional
+    public List<TicketHistory> saveAll(List<TicketHistory> ticketHistories) {
+        return repository.saveAll(ticketHistories);
+    }
+
+    // ==================== متدهای به‌روزرسانی (Update) ====================
+
+    @Transactional
+    public TicketHistory update(UUID id, TicketHistory updatedHistory) {
+        TicketHistory existingHistory = findById(id);
+
+        existingHistory.setAction(updatedHistory.getAction());
+        existingHistory.setDescription(updatedHistory.getDescription());
+
+        return repository.save(existingHistory);
+    }
+
+    @Transactional
+    public List<TicketHistory> updateAll(List<TicketHistory> ticketHistories) {
+        return repository.saveAll(ticketHistories);
+    }
+
+    // ==================== متدهای حذف (Delete) ====================
+
+    @Transactional
     public void deleteById(UUID id) {
-        if (!ticketHistoryRepository.existsById(id)) {
+        if (!repository.existsById(id)) {
             throw new TicketHistoryNotFoundException(id);
         }
 
-        ticketHistoryRepository.deleteById(id);
+        repository.deleteById(id);
+    }
+
+    @Transactional
+    public void deleteAllById(List<UUID> ids) {
+        repository.deleteAllById(ids);
     }
 }

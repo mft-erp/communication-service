@@ -4,54 +4,74 @@ import com.mftplus.communication.exception.MessageNotFoundException;
 import com.mftplus.communication.model.Message;
 import com.mftplus.communication.repository.MessageRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
-// سرویس مدیریت پیام‌های گفت‌وگو
 @Service
+@Transactional(readOnly = true)
 public class MessageService {
 
-    // ریپازیتوری دسترسی به داده‌های پیام
+    // ==================== وابستگی‌ها ====================
+
     private final MessageRepository messageRepository;
 
-    // سازنده برای تزریق ریپازیتوری
+    // ==================== سازنده صریح ====================
+
     public MessageService(MessageRepository messageRepository) {
         this.messageRepository = messageRepository;
     }
 
-    // ذخیره یا به‌روزرسانی پیام
+    // ==================== متدهای ثبت و تغییر داده (Write) ====================
+
+    /**
+     * ارسال و ذخیره پیام
+     */
+    @Transactional
     public Message save(Message message) {
         return messageRepository.save(message);
     }
 
-    // دریافت همه پیام‌ها
+    /**
+     * حذف پیام با بررسی وجود
+     */
+    @Transactional
+    public void deleteById(UUID id) {
+        if (!messageRepository.existsById(id)) {
+            throw new MessageNotFoundException(id);
+        }
+        messageRepository.deleteById(id);
+    }
+
+    // ==================== متدهای واکشی و جست‌وجو (Read) ====================
+
+    /**
+     * دریافت همه پیام‌ها
+     */
     public List<Message> findAll() {
         return messageRepository.findAll();
     }
 
-    // دریافت پیام با شناسه؛ در صورت نبودن، خطا اختصاصی داده می‌شود
+    /**
+     * دریافت پیام با شناسه
+     */
     public Message findById(UUID id) {
         return messageRepository.findById(id)
                 .orElseThrow(() -> new MessageNotFoundException(id));
     }
 
-    // دریافت همه پیام‌های یک گفت‌وگوی مشخص
+    /**
+     * دریافت پیام‌های یک مکالمه خاص
+     */
     public List<Message> findAllByConversation_Id(UUID conversationId) {
         return messageRepository.findAllByConversation_Id(conversationId);
     }
 
-    // دریافت پیام‌های ارسال‌شده توسط یک کاربر مشخص
+    /**
+     * دریافت پیام‌های ارسال‌شده توسط یک کاربر
+     */
     public List<Message> findBySenderUserId(UUID senderUserId) {
         return messageRepository.findBySenderUserId(senderUserId);
-    }
-
-    // حذف پیام بر اساس شناسه
-    public void deleteById(UUID id) {
-        if (!messageRepository.existsById(id)) {
-            throw new MessageNotFoundException(id);
-        }
-
-        messageRepository.deleteById(id);
     }
 }
