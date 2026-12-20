@@ -13,8 +13,6 @@ import java.util.UUID;
 @RequestMapping("/api/notifications")
 public class NotificationController {
 
-    // ==================== تزریق وابستگی صریح (Constructor Injection) ====================
-
     private final NotificationService notificationService;
 
     public NotificationController(NotificationService notificationService) {

@@ -13,8 +13,6 @@ import java.util.UUID;
 @RequestMapping("/api/conversation-members")
 public class ConversationMemberController {
 
-    // ==================== تزریق وابستگی صریح (Constructor Injection) ====================
-
     private final ConversationMemberService conversationMemberService;
 
     public ConversationMemberController(ConversationMemberService conversationMemberService) {

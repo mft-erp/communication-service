@@ -15,8 +15,6 @@ import java.util.UUID;
 @RequestMapping("/api/ticket-categories")
 public class TicketCategoryController {
 
-    // ==================== تزریق وابستگی صریح (Constructor Injection) ====================
-
     private final TicketCategoryService ticketCategoryService;
 
     public TicketCategoryController(TicketCategoryService ticketCategoryService) {

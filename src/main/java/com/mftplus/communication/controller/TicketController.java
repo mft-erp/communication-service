@@ -14,8 +14,6 @@ import java.util.UUID;
 @RequestMapping("/api/tickets")
 public class TicketController {
 
-    // ==================== تزریق وابستگی صریح (Constructor Injection) ====================
-
     private final TicketService ticketService;
 
     public TicketController(TicketService ticketService) {

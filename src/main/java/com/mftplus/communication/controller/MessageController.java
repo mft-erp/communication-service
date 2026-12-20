@@ -13,8 +13,6 @@ import java.util.UUID;
 @RequestMapping("/api/messages")
 public class MessageController {
 
-    // ==================== تزریق وابستگی صریح (Constructor Injection) ====================
-
     private final MessageService messageService;
 
     public MessageController(MessageService messageService) {
