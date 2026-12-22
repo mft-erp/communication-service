@@ -7,33 +7,48 @@ import lombok.experimental.SuperBuilder;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * موجودیت اعضای گفتگو در سرویس Communication.
+ *
+ * این Entity مشخص می‌کند چه کاربرانی عضو یک گفتگو هستند
+ * و هر کاربر در چه زمانی به گفتگو پیوسته است.
+ *
+ * اطلاعات کاربران در سرویس Identity نگهداری می‌شود.
+ */
 @Entity
 @Table(name = "conversation_members")
-
-@NoArgsConstructor
-@AllArgsConstructor
 @Getter
 @Setter
+@NoArgsConstructor
 @SuperBuilder
 public class ConversationMember extends BaseEntity {
 
-
-    //تاریخ و زمان پیوستن کاربر به گفتگو
-    @Column(nullable = false)
-    @Builder.Default
-    private Instant joinedAt = Instant.now();
-
-    //تازیخ و زمان آخرین باری که کاربر گفتگو را خوانده است
-    @Column
-    private Instant lastReadAt;
-
-
-    //شناسه کاربر در گفتگو
-    @Column(nullable = false)
+    /**
+     * شناسه کاربر عضو گفتگو.
+     * این شناسه متعلق به سرویس Identity است.
+     */
+    @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    // گفتگویی که کاربر در آن عضو است
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    /**
+     * زمان پیوستن کاربر به گفتگو.
+     */
+    @Column(name = "joined_at", nullable = false)
+    private Instant joinedAt;
+
+    /**
+     * آخرین زمان مشاهده پیام‌های گفتگو توسط کاربر.
+     */
+    @Column(name = "last_read_at")
+    private Instant lastReadAt;
+
+    /**
+     * گفتگویی که این کاربر عضو آن است.
+     *
+     * مالک رابطه این سمت است و کلید خارجی
+     * conversation_id در جدول conversation_members قرار می‌گیرد.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "conversation_id", nullable = false)
     private Conversation conversation;
 }
