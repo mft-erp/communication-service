@@ -2,7 +2,7 @@ package com.mftplus.communication.enums;
 
 public enum TicketPriority {
     LOW, // پایین
-    MEDIUM, // معمولی
+    NORMAL, // معمولی
     HIGH, // بالا
     URGENT // فوری
 
