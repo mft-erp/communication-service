@@ -1,12 +1,24 @@
 package com.mftplus.communication.model;
 
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * موجودیت پاسخ تیکت در سامانه ارتباطات.
+ *
+ * <p>شناسه ارسال‌کننده، محتوای پاسخ و زمان ارسال پاسخ
+ * به تیکت را نگهداری می‌کند.</p>
+ *
+ * <p>هر پاسخ متعلق به یک تیکت است.</p>
+ *
+ */
 @Entity
 @Table(name = "ticket_replies")
 
@@ -15,27 +27,30 @@ import java.util.UUID;
 @Getter
 @Setter
 @SuperBuilder
+public class TicketReply extends BaseEntity {
 
-public class TicketReply extends BaseEntity{
+    /**
+     * شناسه کاربر ارسال‌کننده پاسخ.
+     */
+    @Column(name = "sender_user_id")
+    private UUID senderUserId;
 
-
-    // شناسه کاربر فرستنده پاسخ
-    @Column(nullable = false)
-    private UUID senderUSerId;
-
-    // متن پاسخ
-    @Column(nullable = false, columnDefinition = "TEXT")
+    /**
+     * محتوای پاسخ تیکت.
+     */
+    @Column(name = "content")
     private String content;
 
-    //تاریخ و زمان ارسال پاسخ
-    @Column(nullable = false)
-    @Builder.Default
-    private Instant repliedAt = Instant.now();
+    /**
+     * زمان ارسال پاسخ.
+     */
+    @Column(name = "replied_at")
+    private Instant repliedAt;
 
-
-    // تیکت مربوطه
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "ticked_id", nullable = false)
+    /**
+     * تیکتی که این پاسخ برای آن ثبت شده است.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ticket_id")
     private Ticket ticket;
-
 }
