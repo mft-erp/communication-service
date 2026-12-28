@@ -2,7 +2,11 @@ package com.mftplus.communication.model;
 
 import com.mftplus.communication.enums.ConversationType;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
 import java.util.ArrayList;
@@ -10,66 +14,60 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * موجودیت گفتگو در سرویس Communication.
+ * موجودیت مکالمه در سامانه ارتباطات.
  *
- * هر گفتگو می‌تواند دارای چند عضو و چند پیام باشد.
- * اطلاعات مربوط به کاربران در سرویس Identity نگهداری می‌شود؛
- * بنابراین شناسه کاربران در این سرویس فقط به‌صورت UUID ذخیره می‌شود.
+ * <p>این موجودیت اطلاعات اصلی یک مکالمه، شامل عنوان، نوع مکالمه
+ * و شناسه کاربری ایجادکننده آن را نگهداری می‌کند.</p>
+ *
+ * <p>هر مکالمه می‌تواند شامل چند عضو و چند پیام باشد.</p>
+ *
+ * <p>ویژگی‌های مشترک موجودیت‌ها را از BaseEntity به ارث می‌برد.</p>
+ *
  */
 @Entity
 @Table(name = "conversations")
 
+@NoArgsConstructor
+@AllArgsConstructor
 @Getter
 @Setter
-@NoArgsConstructor
 @SuperBuilder
+
 public class Conversation extends BaseEntity {
 
     /**
-     * عنوان گفتگو
+     * عنوان مکالمه.
      */
     @Column(name = "title")
     private String title;
 
     /**
-     * نوع گفتگو:
-     * DIRECT برای گفتگوی خصوصی
-     * GROUP برای گفتگوی گروهی
+     * نوع مکالمه؛ خصوصی یا گروهی.
      */
     @Enumerated(EnumType.STRING)
     @Column(name = "type", nullable = false)
     private ConversationType type;
 
     /**
-     * شناسه کاربری که گفتگو را ایجاد کرده است.
-     * متعلق به سرویس Identity است.
+     * شناسه کاربری که مکالمه را ایجاد کرده است.
+     * این شناسه یک UUID ساده است و رابطه JPA محسوب نمی‌شود.
      */
     @Column(name = "created_by_user_id", nullable = false)
     private UUID createdByUserId;
 
     /**
-     * اعضای گفتگو.
-     *
-     * mappedBy نشان می‌دهد مالک رابطه در Entity
-     * مربوط به ConversationMember قرار دارد.
+     * اعضای این مکالمه.
+     * رابطه در سمت ConversationMember با فیلد conversation مدیریت می‌شود.
      */
-    @OneToMany(
-            mappedBy = "conversation",
-            fetch = FetchType.LAZY
-    )
+    @OneToMany(mappedBy = "conversation", fetch = FetchType.LAZY)
     @Builder.Default
     private List<ConversationMember> members = new ArrayList<>();
 
     /**
-     * پیام‌های متعلق به گفتگو.
-     *
-     * مالک رابطه در Entity مربوط به Message است.
+     * پیام‌های ثبت‌شده در این مکالمه.
+     * رابطه در سمت Message با فیلد conversation مدیریت می‌شود.
      */
-    @OneToMany(
-            mappedBy = "conversation",
-            fetch = FetchType.LAZY
-    )
+    @OneToMany(mappedBy = "conversation", fetch = FetchType.LAZY)
     @Builder.Default
-    @ToString.Exclude
     private List<Message> messages = new ArrayList<>();
 }
