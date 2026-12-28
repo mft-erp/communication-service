@@ -1,54 +1,55 @@
 package com.mftplus.communication.model;
 
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * موجودیت اعضای گفتگو در سرویس Communication.
+ * موجودیت عضو مکالمه در سامانه ارتباطات.
  *
- * این Entity مشخص می‌کند چه کاربرانی عضو یک گفتگو هستند
- * و هر کاربر در چه زمانی به گفتگو پیوسته است.
+ * <p>اطلاعات عضویت کاربر در مکالمه، شامل شناسه کاربر،
+ * زمان پیوستن و آخرین زمان خواندن مکالمه را نگهداری می‌کند.</p>
  *
- * اطلاعات کاربران در سرویس Identity نگهداری می‌شود.
+ * <p>هر عضو به یک مکالمه تعلق دارد.</p>
  */
 @Entity
 @Table(name = "conversation_members")
+
+@NoArgsConstructor
+@AllArgsConstructor
 @Getter
 @Setter
-@NoArgsConstructor
 @SuperBuilder
 public class ConversationMember extends BaseEntity {
 
     /**
-     * شناسه کاربر عضو گفتگو.
-     * این شناسه متعلق به سرویس Identity است.
+     * شناسه کاربر عضو مکالمه.
      */
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "user_id")
     private UUID userId;
 
     /**
-     * زمان پیوستن کاربر به گفتگو.
+     * زمان پیوستن کاربر به مکالمه.
      */
-    @Column(name = "joined_at", nullable = false)
-    private Instant joinedAt;
+    @Column(name = "joined_at")
+    private LocalDateTime joinedAt;
 
     /**
-     * آخرین زمان مشاهده پیام‌های گفتگو توسط کاربر.
+     * آخرین زمان خواندن مکالمه توسط کاربر.
      */
     @Column(name = "last_read_at")
-    private Instant lastReadAt;
+    private LocalDateTime lastReadAt;
 
     /**
-     * گفتگویی که این کاربر عضو آن است.
-     *
-     * مالک رابطه این سمت است و کلید خارجی
-     * conversation_id در جدول conversation_members قرار می‌گیرد.
+     * مکالمه‌ای که کاربر عضو آن است.
      */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "conversation_id", nullable = false)
+    @JoinColumn(name = "conversation_id")
     private Conversation conversation;
 }

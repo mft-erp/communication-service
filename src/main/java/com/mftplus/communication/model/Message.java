@@ -1,13 +1,25 @@
+
 package com.mftplus.communication.model;
 
-
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
+/**
+ * موجودیت پیام در سامانه ارتباطات.
+ *
+ * <p>اطلاعات پیام شامل شناسه ارسال‌کننده، محتوای پیام،
+ * زمان ارسال و زمان ویرایش را نگهداری می‌کند.</p>
+ *
+ * <p>هر پیام متعلق به یک مکالمه است.</p>
+ *
+ */
 @Entity
 @Table(name = "messages")
 
@@ -18,32 +30,34 @@ import java.util.UUID;
 @SuperBuilder
 public class Message extends BaseEntity {
 
-
-    //متن پیام
-    @Column(nullable = false, columnDefinition =  "TEXT")
-    private String content;
-
-    //زمان ارسال پیام
-    @Column(nullable = false)
-    @Builder.Default
-    private Instant sentAt = Instant.now();
-
-    // زمان ویرایش پیام
-    @Column
-    private Instant editedAt;
-
-    //وضعیت خوانده شدن پیام
-//    @Builder.Default
-//    @Column(nullable = false)
-//    private Boolean idsRead = false;
-
-    // شناسه کاربر فرستنده پیام
-    @Column(nullable = false)
+    /**
+     * شناسه کاربر ارسال‌کننده پیام.
+     */
+    @Column(name = "sender_user_id")
     private UUID senderUserId;
 
-    // گفتگویی که پیام در آن ثبت شده است
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "conversation_id", nullable = false)
+    /**
+     * محتوای پیام.
+     */
+    @Column(name = "content")
+    private String content;
+
+    /**
+     * زمان ارسال پیام.
+     */
+    @Column(name = "sent_at")
+    private LocalDateTime sentAt;
+
+    /**
+     * زمان ویرایش پیام.
+     */
+    @Column(name = "edited_at")
+    private LocalDateTime editedAt;
+
+    /**
+     * مکالمه‌ای که پیام در آن ارسال شده است.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "conversation_id")
     private Conversation conversation;
 }
-
