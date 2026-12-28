@@ -3,7 +3,10 @@ package com.mftplus.communication.model;
 import com.mftplus.communication.enums.TicketPriority;
 import com.mftplus.communication.enums.TicketStatus;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
 import java.time.Instant;
@@ -11,6 +14,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * موجودیت تیکت در سامانه ارتباطات.
+ *
+ * <p>اطلاعات تیکت، شامل شماره، موضوع، توضیحات،
+ * درخواست‌کننده، مسئول رسیدگی، دپارتمان، وضعیت،
+ * اولویت و زمان بسته شدن را نگهداری می‌کند.</p>
+ *
+ * <p>هر تیکت به یک دسته‌بندی تعلق دارد و می‌تواند
+ * دارای چند پاسخ و چند سابقه تغییرات باشد.</p>
+ *
+ */
 @Entity
 @Table(name = "tickets")
 
@@ -19,57 +33,80 @@ import java.util.UUID;
 @Getter
 @Setter
 @SuperBuilder
+public class Ticket extends BaseEntity {
 
-public class Ticket extends BaseEntity{
-
-
-    // شماره ی تیکت
-    @Column(nullable = false, unique = true, length = 100)
+    /**
+     * شماره اختصاصی تیکت.
+     */
+    @Column(name = "ticket_number")
     private String ticketNumber;
 
-    // موضوع تیکت
-    @Column(nullable = false, length = 200)
+    /**
+     * موضوع تیکت.
+     */
+    @Column(name = "subject")
     private String subject;
 
-    // متن توضیحات تیکت
-    @Column(nullable = false, columnDefinition = "TEXT")
+    /**
+     * توضیحات تیکت.
+     */
+    @Column(name = "description")
     private String description;
 
-    //شناسه کاربر ثبت کننده تیکت
-    @Column(nullable = false)
+    /**
+     * شناسه کاربر درخواست‌کننده تیکت.
+     */
+    @Column(name = "requester_user_id")
     private UUID requesterUserId;
 
-    // شناسه کاربر ارجاع شده (پشتیبان)
-    @Column
+    /**
+     * شناسه کاربر مسئول رسیدگی به تیکت.
+     */
+    @Column(name = "assigned_to_user_id")
     private UUID assignedToUserId;
 
-    //شناسه دپارتمان مربوطه
-    @Column
+    /**
+     * شناسه دپارتمان مرتبط با تیکت.
+     */
+    @Column(name = "department_id")
     private UUID departmentId;
 
-    // وضعیت تیکت
+    /**
+     * وضعیت فعلی تیکت.
+     */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 25)
+    @Column(name = "status")
     private TicketStatus status;
 
-    //اولویت تیکت
+    /**
+     * اولویت تیکت.
+     */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 25)
+    @Column(name = "priority")
     private TicketPriority priority;
 
-    // تاریخ و زمان بسته شدن تیکت
-    @Column
+    /**
+     * زمان بسته شدن تیکت.
+     */
+    @Column(name = "closed_at")
     private Instant closedAt;
 
+    /**
+     * دسته‌بندی مربوط به تیکت.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private TicketCategory category;
 
-    // دسته بندی تیکت
-    @OneToMany(mappedBy = "ticket", cascade = CascadeType.ALL, orphanRemoval = true)
-    @Builder.Default
-    private List<TicketReply> replis = new ArrayList<>();
+    /**
+     * پاسخ‌های ثبت‌شده برای تیکت.
+     */
+    @OneToMany(mappedBy = "ticket", fetch = FetchType.LAZY)
+    private List<TicketReply> replies = new ArrayList<>();
 
-    // تاریخچه تغییرات تیکت
-    @OneToMany(mappedBy = "ticket", cascade = CascadeType.ALL, orphanRemoval = true)
-    @Builder.Default
+    /**
+     * سوابق تغییرات تیکت.
+     */
+    @OneToMany(mappedBy = "ticket", fetch = FetchType.LAZY)
     private List<TicketHistory> histories = new ArrayList<>();
-    }
-
+}
