@@ -2,15 +2,32 @@ package com.mftplus.communication.exception;
 
 import java.util.UUID;
 
-public class ConversationMemberNotFoundException extends RuntimeException{
+/**
+ * استثنای مربوط به عدم یافتن عضو گفتگو در سامانه.
+ *
+ * <p>در صورتی که عضو گفتگویی با شناسه مشخص‌شده در پایگاه داده
+ * وجود نداشته باشد، این خطا پرتاب می‌شود.</p>
+ *
+ * @author communication-team
+ * @since 1.0.0
+ */
+public class ConversationMemberNotFoundException extends RuntimeException {
 
-    // سازنده اول : دریافت پیام متنی دلخواه
-    public ConversationMemberNotFoundException(String message) {
-        super(message);
+    /**
+     * سازنده با پیام پیش‌فرض بر اساس شناسه عضو گفتگو.
+     *
+     * @param id شناسه یکتای عضو گفتگو
+     */
+    public ConversationMemberNotFoundException(UUID id) {
+        super("Conversation member not found with id: " + id);
     }
 
-    // سازنده دوم : دریافت شناسه یکتا و تولید پیام خطا (UUID)
-    public ConversationMemberNotFoundException(UUID id){
-        super("Conversation member with " + id + " not found");
+    /**
+     * سازنده با پیام خطای سفارشی.
+     *
+     * @param message شرح پیام خطا
+     */
+    public ConversationMemberNotFoundException(String message) {
+        super(message);
     }
 }
