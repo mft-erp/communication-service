@@ -2,15 +2,32 @@ package com.mftplus.communication.exception;
 
 import java.util.UUID;
 
-public class NotificationNotFoundException extends RuntimeException{
+/**
+ * استثنای مربوط به عدم یافتن اعلان در سامانه.
+ *
+ * <p>در صورتی که اعلانی با شناسه مشخص‌شده در پایگاه داده
+ * وجود نداشته باشد، این خطا پرتاب می‌شود.</p>
+ *
+ * @author communication-team
+ * @since 1.0.0
+ */
+public class NotificationNotFoundException extends RuntimeException {
 
-    // سازنده دریافت پیام خطای اختصاصی
-    public NotificationNotFoundException(String message) {
-        super(message);
+    /**
+     * سازنده با پیام پیش‌فرض بر اساس شناسه اعلان.
+     *
+     * @param id شناسه یکتای اعلان
+     */
+    public NotificationNotFoundException(UUID id) {
+        super("Notification not found with id: " + id);
     }
 
-    // سازنده دریافت شناسه اعلان
-    public NotificationNotFoundException(UUID id) {
-        super("Notification with id " + id + " not found");
+    /**
+     * سازنده با پیام خطای سفارشی.
+     *
+     * @param message شرح پیام خطا
+     */
+    public NotificationNotFoundException(String message) {
+        super(message);
     }
 }
