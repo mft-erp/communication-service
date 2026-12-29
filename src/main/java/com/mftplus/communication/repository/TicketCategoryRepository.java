@@ -11,34 +11,46 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * ریپازیتوری دسته‌بندی تیکت‌ها.
- * دسترسی به داده‌های TicketCategory را با Spring Data JPA فراهم می‌کند.
+ * ریپازیتوری دسته‌بندی تیکت‌ها (TicketCategory).
+ *
+ * <p>این اینترفیس وظیفه تعامل با جدول ticket_category_tbl را بر عهده دارد
+ * و امکاناتی مانند جستجوی عنوان یکتا، اعتبارسنجی تکراری نبودن و جستجوی متنی به همراه صفحه‌بندی را فراهم می‌کند.</p>
  */
 @Repository
 public interface TicketCategoryRepository extends JpaRepository<TicketCategory, UUID> {
 
     /**
-     * یک دسته‌بندی را بر اساس عنوان دقیق پیدا می‌کند.
-     * اگر پیدا نشود، نتیجه خالی خواهد بود.
+     * یافتن یک دسته‌بندی بر اساس عنوان دقیق آن.
+     * خروجی به صورت Optional است تا در صورت نبود دسته‌بندی، جلوی خطای NullPointerException گرفته شود.
+     *
+     * @param title عنوان دقیق دسته‌بندی
+     * @return دسته‌بندی پیدا شده در قالب Optional
      */
     Optional<TicketCategory> findByTitle(String title);
 
     /**
-     * بررسی می‌کند آیا دسته‌بندی‌ای با عنوان دقیقاً برابر وجود دارد یا نه.
+     * بررسی وجود داشتن یک دسته‌بندی با این عنوان دقیق.
+     * مناسب برای اعتبارسنجی هنگام ایجاد یا ویرایش دسته‌بندی تکراری.
+     *
+     * @param title عنوان دسته‌بندی
+     * @return در صورت وجود مقدار true برمی‌گرداند
      */
     boolean existsByTitle(String title);
 
     /**
-     * دسته‌بندی‌هایی را پیدا می‌کند که عنوانشان شامل متن داده‌شده باشد،
-     * بدون حساسیت به بزرگی و کوچکی حروف.
+     * جستجوی دسته‌بندی‌هایی که عنوان آن‌ها شامل عبارت داده‌شده باشد (بدون حساسیت به حروف کوچک و بزرگ).
+     *
+     * @param title متن جستجو
+     * @return لیست دسته‌بندی‌های منطبق
      */
     List<TicketCategory> findAllByTitleContainingIgnoreCase(String title);
 
     /**
-     * همان جستجوی شامل متن را به صورت صفحه‌بندی‌شده انجام می‌دهد.
+     * جستجوی دسته‌بندی‌ها بر اساس عنوان به صورت صفحه‌بندی‌شده (Paging).
+     *
+     * @param title متن جستجو
+     * @param pageable اطلاعات صفحه‌بندی و مرتب‌سازی
+     * @return یک صفحه از دسته‌بندی‌های منطبق
      */
-    Page<TicketCategory> findAllByTitleContainingIgnoreCase(
-            String title,
-            Pageable pageable
-    );
+    Page<TicketCategory> findAllByTitleContainingIgnoreCase(String title, Pageable pageable);
 }
