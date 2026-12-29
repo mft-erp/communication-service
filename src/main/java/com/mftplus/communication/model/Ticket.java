@@ -4,6 +4,7 @@ import com.mftplus.communication.enums.TicketPriority;
 import com.mftplus.communication.enums.TicketStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -23,7 +24,6 @@ import java.util.UUID;
  *
  * <p>هر تیکت به یک دسته‌بندی تعلق دارد و می‌تواند
  * دارای چند پاسخ و چند سابقه تغییرات باشد.</p>
- *
  */
 @Entity
 @Table(name = "tickets")
@@ -38,19 +38,19 @@ public class Ticket extends BaseEntity {
     /**
      * شماره اختصاصی تیکت.
      */
-    @Column(name = "ticket_number")
+    @Column(name = "ticket_number", length = 50)
     private String ticketNumber;
 
     /**
      * موضوع تیکت.
      */
-    @Column(name = "subject")
+    @Column(name = "subject", length = 255)
     private String subject;
 
     /**
      * توضیحات تیکت.
      */
-    @Column(name = "description")
+    @Column(name = "description", length = 4000)
     private String description;
 
     /**
@@ -101,12 +101,14 @@ public class Ticket extends BaseEntity {
     /**
      * پاسخ‌های ثبت‌شده برای تیکت.
      */
+    @Builder.Default
     @OneToMany(mappedBy = "ticket", fetch = FetchType.LAZY)
     private List<TicketReply> replies = new ArrayList<>();
 
     /**
      * سوابق تغییرات تیکت.
      */
+    @Builder.Default
     @OneToMany(mappedBy = "ticket", fetch = FetchType.LAZY)
     private List<TicketHistory> histories = new ArrayList<>();
 }
