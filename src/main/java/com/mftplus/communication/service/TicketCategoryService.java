@@ -1,145 +1,206 @@
 package com.mftplus.communication.service;
 
+import com.mftplus.communication.dto.PageResponse;
+import com.mftplus.communication.dto.request.TicketCategoryRequest;
+import com.mftplus.communication.dto.response.TicketCategoryResponse;
 import com.mftplus.communication.exception.TicketCategoryNotFoundException;
+import com.mftplus.communication.mapper.TicketCategoryMapper;
 import com.mftplus.communication.model.TicketCategory;
 import com.mftplus.communication.repository.TicketCategoryRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * سرویس مدیریت دسته‌بندی تیکت‌ها.
+ *
+ * <p>این کلاس وظیفه انجام عملیات تجاری، ذخیره‌سازی، ویرایش، حذف نرم
+ * و جستجوی دسته‌بندی‌های تیکت را بر عهده دارد.</p>
+ *
+ * @author communication-team
+ * @since 1.0.0
+ */
 @Service
-@Transactional(readOnly = true)
+@Transactional
 public class TicketCategoryService {
 
-    // ==================== تزریق وابستگی صریح (Constructor Injection) ====================
-
     private final TicketCategoryRepository repository;
+    private final TicketCategoryMapper mapper;
 
-    public TicketCategoryService(TicketCategoryRepository repository) {
+    public TicketCategoryService(
+            TicketCategoryRepository repository,
+            TicketCategoryMapper mapper
+    ) {
         this.repository = repository;
+        this.mapper = mapper;
     }
 
-    // ==================== متدهای ثبت و تغییر داده (Write) ====================
+    // region CRUD METHODS
 
     /**
-     * ثبت دسته‌بندی جدید با پاک‌سازی عنوان و بررسی عدم تکراری بودن
+     * ایجاد یک دسته‌بندی تیکت جدید.
+     *
+     * @param request اطلاعات دسته‌بندی جدید
+     * @return دسته‌بندی ایجادشده
      */
-    @Transactional
-    public TicketCategory save(TicketCategory ticketCategory) {
-        String cleanTitle = ticketCategory.getTitle().strip();
-        checkDuplicateTitle(cleanTitle, null);
-        ticketCategory.setTitle(cleanTitle);
-        return repository.save(ticketCategory);
-    }
-
-    /**
-     * ویرایش کامل اطلاعات یک دسته‌بندی
-     */
-    @Transactional
-    public TicketCategory update(UUID id, TicketCategory updatedCategory) {
-        TicketCategory existingCategory = getCategory(id);
-
-        String cleanTitle = updatedCategory.getTitle().strip();
-        checkDuplicateTitle(cleanTitle, id);
-        existingCategory.setTitle(cleanTitle);
-        existingCategory.setDescription(updatedCategory.getDescription());
-
-        return repository.saveAndFlush(existingCategory);
+    public TicketCategoryResponse create(TicketCategoryRequest request) {
+        TicketCategory category = mapper.toEntity(request);
+        TicketCategory saved = repository.saveAndFlush(category);
+        return mapper.toDto(saved);
     }
 
     /**
-     * به‌روزرسانی گروهی دسته‌بندی‌ها
+     * ذخیره‌سازی گروهی دسته‌بندی‌ها.
+     *
+     * @param categories لیست موجودیت‌های دسته‌بندی
+     * @return لیست دسته‌بندی‌های ذخیره‌شده
      */
-    @Transactional
-    public List<TicketCategory> updateAll(List<TicketCategory> categories) {
-        return repository.saveAllAndFlush(categories);
+    public List<TicketCategoryResponse> saveAll(Iterable<TicketCategory> categories) {
+        List<TicketCategory> saved = repository.saveAll(categories);
+        return mapper.toResponseList(saved);
     }
 
-    // ==================== متدهای حذف (Delete) ====================
+    /**
+     * به‌روزرسانی اطلاعات یک دسته‌بندی تیکت.
+     *
+     * @param id شناسه دسته‌بندی
+     * @param request اطلاعات جدید دسته‌بندی
+     * @return دسته‌بندی به‌روزرسانی‌شده
+     */
+    public TicketCategoryResponse update(UUID id, TicketCategoryRequest request) {
+        TicketCategory category = getTicketCategory(id);
+
+        category.setTitle(request.title());
+        category.setDescription(request.description());
+
+        TicketCategory updated = repository.saveAndFlush(category);
+        return mapper.toDto(updated);
+    }
 
     /**
-     * حذف یک دسته‌بندی با شناسه
+     * به‌روزرسانی گروهی دسته‌بندی‌ها.
+     *
+     * @param categories لیست دسته‌بندی‌ها
+     * @return لیست دسته‌بندی‌های ذخیره‌شده
      */
-    @Transactional
+    public List<TicketCategoryResponse> updateAll(Iterable<TicketCategory> categories) {
+        List<TicketCategory> updated = repository.saveAll(categories);
+        return mapper.toResponseList(updated);
+    }
+
+    /**
+     * حذف نرم (Soft Delete) یک دسته‌بندی تیکت بر اساس شناسه.
+     *
+     * @param id شناسه دسته‌بندی
+     */
     public void deleteById(UUID id) {
-        TicketCategory category = getCategory(id);
-        repository.delete(category);
+        TicketCategory category = getTicketCategory(id);
+        category.setDeleted(true);
+        category.setDeletedAt(Instant.now());
+        repository.saveAndFlush(category);
     }
 
     /**
-     * حذف گروهی دسته‌بندی‌ها با لیستی از شناسه‌ها
+     * حذف نرم گروهی از دسته‌بندی‌ها بر اساس شناسه‌ها.
+     *
+     * @param ids لیست شناسه‌های دسته‌بندی‌ها
      */
-    @Transactional
-    public void deleteAllById(List<UUID> ids) {
-        repository.deleteAllById(ids);
+    public void deleteAllById(Iterable<UUID> ids) {
+        for (UUID id : ids) {
+            TicketCategory category = getTicketCategory(id);
+            category.setDeleted(true);
+            category.setDeletedAt(Instant.now());
+            repository.saveAndFlush(category);
+        }
+    }
+     /**
+     * جستجوی دسته‌بندی تیکت بر اساس شناسه.
+     *
+     * @param id شناسه دسته‌بندی
+     * @return اطلاعات دسته‌بندی
+     */
+    @Transactional(readOnly = true)
+    public TicketCategoryResponse findById(UUID id) {
+        return mapper.toDto(getTicketCategory(id));
     }
 
-    // ==================== متدهای واکشی و جست‌وجو (Read) ====================
+    /**
+     * دریافت لیست صفحه‌بندی‌شده کلیه دسته‌بندی‌ها.
+     *
+     * @param page شماره صفحه
+     * @param size تعداد در هر صفحه
+     * @return صفحه نتایج دسته‌بندی‌ها
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<TicketCategoryResponse> findAllPagging(int page, int size) {
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("id").ascending()
+        );
+
+        Page<TicketCategory> categories = repository.findAll(pageable);
+
+        return PageResponse.from(
+                categories.map(mapper::toDto)
+        );
+    }
+
+    // endregion
+
+    // region QUERY METHODS
 
     /**
-     * دریافت یک دسته‌بندی با شناسه و پرتاب خطا در صورت پیدا نشدن
+     * جستجوی دسته‌بندی‌ها بر اساس عنوان به‌صورت صفحه‌بندی‌شده.
+     *
+     * @param title عنوان دسته‌بندی
+     * @param page شماره صفحه
+     * @param size تعداد رکورد
+     * @return صفحه نتایج
      */
-    public TicketCategory getCategory(UUID id) {
+    @Transactional(readOnly = true)
+    public PageResponse<TicketCategoryResponse> findAllByTitleContainingIgnoreCase(
+            String title,
+            int page,
+            int size
+    ) {
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("title").ascending()
+        );
+
+        Page<TicketCategory> categories = repository.findAllByTitleContainingIgnoreCase(
+                title,
+                pageable
+        );
+
+        return PageResponse.from(
+                categories.map(mapper::toDto)
+        );
+    }
+
+    // endregion
+
+    // region PRIVATE HELPER METHODS
+
+    /**
+     * متد کمکی برای دریافت موجودیت دسته‌بندی و پرتاب استثنا در صورت یافت نشدن.
+     *
+     * @param id شناسه دسته‌بندی
+     * @return موجودیت دسته‌بندی
+     */
+    private TicketCategory getTicketCategory(UUID id) {
         return repository.findById(id)
                 .orElseThrow(() -> new TicketCategoryNotFoundException(id));
     }
 
-    /**
-     * همانند getCategory برای هماهنگی با نام‌گذاری findById
-     */
-    public TicketCategory findById(UUID id) {
-        return getCategory(id);
-    }
-
-    /**
-     * دریافت لیست همه دسته‌بندی‌ها
-     */
-    public List<TicketCategory> findAll() {
-        return repository.findAll();
-    }
-
-    /**
-     * جست‌وجوی دقیق دسته‌بندی بر اساس عنوان
-     */
-    public TicketCategory findByTitle(String title) {
-        return repository.findByTitle(title)
-                .orElseThrow(() -> new TicketCategoryNotFoundException("TicketCategory with title '" + title + "' not found"));
-    }
-
-    /**
-     * بررسی وجود عنوان در دیتابیس (خروجی true یا false)
-     */
-    public boolean existsByTitle(String title) {
-        return repository.existsByTitle(title);
-    }
-
-    /**
-     * جست‌وجوی متنی عنوان بدون حساسیت به بزرگی و کوچکی حروف
-     */
-    public List<TicketCategory> findAllByTitleContainingIgnoreCase(String title) {
-        return repository.findAllByTitleContainingIgnoreCase(title);
-    }
-
-    /**
-     * جست‌وجوی متنی عنوان همراه با صفحه‌بندی
-     */
-    public Page<TicketCategory> findAllByTitleContainingIgnoreCase(String title, Pageable pageable) {
-        return repository.findAllByTitleContainingIgnoreCase(title, pageable);
-    }
-    // ==================== متد کمکی اعتبارسنجی (Validation Helper) ====================
-
-    /**
-     * بررسی تکراری نبودن عنوان؛ در ویرایش اگر رکورد پیدا شده خودش باشد خطا نمی‌گیرد
-     */
-    private void checkDuplicateTitle(String title, UUID currentId) {
-        repository.findByTitle(title).ifPresent(existing -> {
-            if (currentId == null || !existing.getId().equals(currentId)) {
-                throw new IllegalArgumentException("دسته‌بندی با عنوان '" + title + "' قبلاً ثبت شده است.");
-            }
-        });
-    }
+    // endregion
 }
