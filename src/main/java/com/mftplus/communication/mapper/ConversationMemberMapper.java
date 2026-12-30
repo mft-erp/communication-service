@@ -8,23 +8,13 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 /**
  * نگاشت بین موجودیت {@link ConversationMember} و DTOهای مربوط به آن.
- *
- * <p>این اینترفیس مسئولیت تبدیل درخواست‌های افزودن عضو به گفتگو به موجودیت،
- * تبدیل موجودیت عضو به پاسخ API و تبدیل لیست‌های متناظر را بر عهده دارد.</p>
- *
- * <p>شیء گفتگو ({@code conversation}) بر اساس شناسه ارسالی در لایه Service مقداردهی
- * شده و زمان پیوستن ({@code joinedAt}) نیز در سمت سرور ثبت می‌گردد.</p>
- *
- * @author communication-team
- * @since 1.0.0
- * @see ConversationMember
- * @see ConversationMemberRequest
- * @see ConversationMemberResponse
- * @see BaseMapper
  */
 @Mapper(
         componentModel = "spring",
@@ -50,7 +40,7 @@ public interface ConversationMemberMapper extends BaseMapper<
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "conversation", ignore = true)
     @Mapping(target = "joinedAt", ignore = true)
-    @Mapping(target = "leftAt", ignore = true)
+    @Mapping(target = "lastReadAt", ignore = true)
     ConversationMember toEntity(ConversationMemberRequest request);
 
     // endregion
@@ -65,9 +55,11 @@ public interface ConversationMemberMapper extends BaseMapper<
             "lastModifiedBy",
             "deletedAt",
             "deleted",
-            "version"
+            "version",
+            "lastReadAt"
     })
     @Mapping(target = "conversationId", source = "conversation.id")
+    @Mapping(target = "joinedAt", expression = "java(mapLocalDateTimeToInstant(entity.getJoinedAt()))")
     ConversationMemberResponse toDto(ConversationMember entity);
 
     // endregion
@@ -85,4 +77,9 @@ public interface ConversationMemberMapper extends BaseMapper<
     List<ConversationMemberResponse> toResponseList(List<ConversationMember> entityList);
 
     // endregion
+
+    // Helper method for LocalDateTime -> Instant conversion
+    default Instant mapLocalDateTimeToInstant(LocalDateTime dateTime) {
+        return dateTime != null ? dateTime.toInstant(ZoneOffset.UTC) : null;
+    }
 }
