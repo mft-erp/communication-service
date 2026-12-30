@@ -12,19 +12,6 @@ import java.util.List;
 
 /**
  * نگاشت بین موجودیت {@link Ticket} و DTOهای مربوط به آن.
- *
- * <p>این اینترفیس مسئولیت تبدیل درخواست‌های ایجاد تیکت پشتیبانی به موجودیت،
- * تبدیل موجودیت تیکت به پاسخ API و تبدیل لیست‌های متناظر را بر عهده دارد.</p>
- *
- * <p>فیلدهایی مانند کد رهگیری ({@code trackingCode})، وضعیت اولیه ({@code status})،
- * و تخصیص دسته‌بندی ({@code category}) در لایه Service مدیریت و مقداردهی می‌شوند.</p>
- *
- * @author communication-team
- * @since 1.0.0
- * @see Ticket
- * @see TicketRequest
- * @see TicketResponse
- * @see BaseMapper
  */
 @Mapper(
         componentModel = "spring",
@@ -36,11 +23,19 @@ public interface TicketMapper extends BaseMapper<
         TicketRequest,
         TicketResponse> {
 
-    // region DTO to Entity
+    // region DTO to Entity (تبدیل ورودی کاربر به انتیتی دیتابیس)
 
     @Override
     @BeanMapping(ignoreUnmappedSourceProperties = "categoryId")
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "subject", source = "title") // تبدیل عنوان به موضوع در انتیتی
+    @Mapping(target = "ticketNumber", ignore = true) // شماره تیکت در سرویس تولید می‌شود
+    @Mapping(target = "assignedToUserId", ignore = true) // در ابتدای ثبت تیکت هنوز کارشناسی تخصیص نیافته
+    @Mapping(target = "status", ignore = true) // وضعیت اولیه در سرویس OPEN می‌شود
+    @Mapping(target = "category", ignore = true) // دسته‌بندی در سرویس پیدا و ست می‌شود
+    @Mapping(target = "closedAt", ignore = true)
+    @Mapping(target = "replies", ignore = true)
+    @Mapping(target = "histories", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "lastModifiedAt", ignore = true)
@@ -48,18 +43,11 @@ public interface TicketMapper extends BaseMapper<
     @Mapping(target = "deletedAt", ignore = true)
     @Mapping(target = "deleted", ignore = true)
     @Mapping(target = "version", ignore = true)
-    @Mapping(target = "category", ignore = true)
-    @Mapping(target = "trackingCode", ignore = true)
-    @Mapping(target = "status", ignore = true)
-    @Mapping(target = "resolvedAt", ignore = true)
-    @Mapping(target = "closedAt", ignore = true)
-    @Mapping(target = "replies", ignore = true)
-    @Mapping(target = "histories", ignore = true)
     Ticket toEntity(TicketRequest request);
 
     // endregion
 
-    // region Entity to DTO
+    // region Entity to DTO (تبدیل موجودیت دیتابیس به خروجی برای کاربر)
 
     @Override
     @BeanMapping(ignoreUnmappedSourceProperties = {
@@ -72,19 +60,17 @@ public interface TicketMapper extends BaseMapper<
             "replies",
             "histories"
     })
-    @Mapping(target = "categoryId", source = "category.id")
+    @Mapping(target = "title", source = "subject") // موضوع انتیتی را در خروجی به عنوان title برمی‌گرداند
+    @Mapping(target = "assignedUserId", source = "assignedToUserId") // شناسه کارشناس را با نام درست به ریسپانس می‌دهد
+    @Mapping(target = "categoryId", source = "category.id") // استخراج آی‌دی دسته‌بندی از دل آبجکت
     TicketResponse toDto(Ticket entity);
 
     // endregion
 
-    // region DTO List to Entity List
+    // region Lists
 
     @Override
     List<Ticket> toEntityList(List<TicketRequest> requestList);
-
-    // endregion
-
-    // region Entity List to DTO List
 
     @Override
     List<TicketResponse> toResponseList(List<Ticket> entityList);
