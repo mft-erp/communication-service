@@ -1,154 +1,202 @@
 package com.mftplus.communication.service;
 
-import com.mftplus.communication.exception.TicketNotFoundException;
-import com.mftplus.communication.model.Ticket;
+import com.mftplus.communication.dto.PageResponse;
+import com.mftplus.communication.dto.request.TicketRequest;
+import com.mftplus.communication.dto.response.TicketResponse;
+import com.mftplus.communication.enums.TicketPriority;
 import com.mftplus.communication.enums.TicketStatus;
+import com.mftplus.communication.exception.TicketCategoryNotFoundException;
+import com.mftplus.communication.exception.TicketNotFoundException;
+import com.mftplus.communication.mapper.TicketMapper;
+import com.mftplus.communication.model.Ticket;
+import com.mftplus.communication.model.TicketCategory;
+import com.mftplus.communication.repository.TicketCategoryRepository;
 import com.mftplus.communication.repository.TicketRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * سرویس مدیریت تیکت‌های پشتیبانی
+ * سرویس مدیریت تیکت‌های پشتیبانی.
  */
 @Service
-@Transactional(readOnly = true)
+@Transactional
 public class TicketService {
 
-    private final TicketRepository repository;
+    private final TicketRepository ticketRepository;
+    private final TicketCategoryRepository ticketCategoryRepository;
+    private final TicketMapper ticketMapper;
 
-    /**
-     * تزریق وابستگی ریپازیتوری از طریق سازنده صریح
-     */
-    public TicketService(TicketRepository repository) {
-        this.repository = repository;
+    // تزریق سازنده (Constructor Injection)
+    public TicketService(TicketRepository ticketRepository,
+                         TicketCategoryRepository ticketCategoryRepository,
+                         TicketMapper ticketMapper) {
+        this.ticketRepository = ticketRepository;
+        this.ticketCategoryRepository = ticketCategoryRepository;
+        this.ticketMapper = ticketMapper;
     }
 
-    // ==================== متدهای کمکی و جست‌وجوی پایه ====================
-
     /**
-     * متد کمکی خصوصی برای واکشی تیکت با شناسه
-     * در صورت نبود رکورد، استثنا پرتاب می‌شود.
+     * متد کمکی برای واکشی تیکت یا پرتاب خطا در صورت پیدا نشدن یا حذف منطقی.
      */
     private Ticket getTicket(UUID id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new TicketNotFoundException(id));
+        return ticketRepository.findById(id)
+                .filter(ticket -> !ticket.isDeleted())
+                .orElseThrow(() -> new TicketNotFoundException("Ticket not found with id: " + id));
     }
 
     /**
-     * یافتن یک تیکت بر اساس شناسه
+     * متد کمکی برای واکشی دسته‌بندی تیکت از ریپازیتوری.
      */
-    public Ticket findById(UUID id) {
-        return getTicket(id);
+    private TicketCategory getTicketCategory(UUID categoryId) {
+        return ticketCategoryRepository.findById(categoryId)
+                .filter(category -> !category.isDeleted())
+                .orElseThrow(() -> new TicketCategoryNotFoundException("Ticket category not found with id: " + categoryId));
     }
 
     /**
-     * یافتن یک تیکت بر اساس شماره پیگیری تیکت
+     * تولید شماره یکتا برای تیکت.
      */
-    public Ticket findByTicketNumber(String ticketNumber) {
-        return repository.findByTicketNumber(ticketNumber)
-                .orElseThrow(() -> new TicketNotFoundException(ticketNumber, true));
+    private String generateUniqueTicketNumber() {
+        String ticketNumber;
+        do {
+            ticketNumber = "TCK-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        } while (ticketRepository.existsByTicketNumber(ticketNumber));
+        return ticketNumber;
     }
 
     /**
-     * دریافت لیست تمام تیکت‌ها
+     * ثبت تیکت جدید.
      */
-    public List<Ticket> findAll() {
-        return repository.findAll();
+    public TicketResponse save(TicketRequest request) {
+        Ticket ticket = ticketMapper.toEntity(request);
+
+        TicketCategory category = getTicketCategory(request.categoryId());
+        ticket.setCategory(category);
+
+        ticket.setTicketNumber(generateUniqueTicketNumber());
+        ticket.setStatus(TicketStatus.OPEN);
+
+        if (ticket.getPriority() == null) {
+            ticket.setPriority(TicketPriority.NORMAL);
+        }
+
+        Ticket savedTicket = ticketRepository.save(ticket);
+        return ticketMapper.toDto(savedTicket);
     }
 
     /**
-     * دریافت لیست تیکت‌ها به صورت صفحه‌بندی‌شده
+     * ثبت گروهی تیکت‌ها.
      */
-    public Page<Ticket> findAll(Pageable pageable) {
-        return repository.findAll(pageable);
+    public List<TicketResponse> saveAll(List<TicketRequest> requests) {
+        return requests.stream()
+                .map(this::save)
+                .toList();
     }
 
     /**
-     * یافتن تیکت‌های ثبت‌شده توسط یک کاربر خاص
+     * ویرایش تیکت.
      */
-    public List<Ticket> findByRequesterUserId(UUID requesterUserId) {
-        return repository.findByRequesterUserId(requesterUserId);
+    public TicketResponse update(UUID id, TicketRequest request) {
+        Ticket ticket = getTicket(id);
+
+        ticket.setSubject(request.title());
+        ticket.setDescription(request.description());
+
+        if (request.priority() != null) {
+            ticket.setPriority(request.priority());
+        }
+        if (request.categoryId() != null &&
+                (ticket.getCategory() == null || !ticket.getCategory().getId().equals(request.categoryId()))) {
+            ticket.setCategory(getTicketCategory(request.categoryId()));
+        }
+
+        if (request.departmentId() != null) {
+            ticket.setDepartmentId(request.departmentId());
+        }
+
+        Ticket updatedTicket = ticketRepository.save(ticket);
+        return ticketMapper.toDto(updatedTicket);
     }
 
     /**
-     * یافتن تیکت‌های واگذار شده به یک کارشناس خاص
+     * یافتن تیکت بر اساس شناسه.
      */
-    public List<Ticket> findAllByAssignedToUserId(UUID assignedToUserId) {
-        return repository.findAllByAssignedToUserId(assignedToUserId);
+    @Transactional(readOnly = true)
+    public TicketResponse findById(UUID id) {
+        return ticketMapper.toDto(getTicket(id));
     }
 
     /**
-     * دریافت لیست تیکت‌ها بر اساس وضعیت (باز، بسته، در حال بررسی و ...)
+     * یافتن تیکت با شماره تیکت.
      */
-    public List<Ticket> findByStatus(TicketStatus status) {
-        return repository.findByStatus(status);
-    }
-
-    // ==================== متدهای ذخیره‌سازی و ایجاد ====================
-
-    /**
-     * ذخیره‌سازی یک تیکت جدید
-     */
-    @Transactional
-    public Ticket save(Ticket category) {
-        return repository.saveAndFlush(category);
+    @Transactional(readOnly = true)
+    public TicketResponse findByTicketNumber(String ticketNumber) {
+        Ticket ticket = ticketRepository.findByTicketNumber(ticketNumber)
+                .filter(t -> !t.isDeleted())
+                .orElseThrow(() -> new TicketNotFoundException("Ticket not found with number: " + ticketNumber));
+        return ticketMapper.toDto(ticket);
     }
 
     /**
-     * ذخیره‌سازی گروهی تیکت‌ها
+     * دریافت همه تیکت‌ها با صفحه‌بندی.
      */
-    @Transactional
-    public List<Ticket> saveAll(List<Ticket> tickets) {
-        return repository.saveAllAndFlush(tickets);
-    }
-
-    // ==================== متدهای به‌روزرسانی ====================
-
-    /**
-     * ویرایش کامل اطلاعات یک تیکت
-     */
-    @Transactional
-    public Ticket update(UUID id, Ticket updatedTicket) {
-        Ticket existingTicket = getTicket(id);
-
-        existingTicket.setSubject(updatedTicket.getSubject());
-        existingTicket.setDescription(updatedTicket.getDescription());
-        existingTicket.setStatus(updatedTicket.getStatus());
-        existingTicket.setPriority(updatedTicket.getPriority());
-        existingTicket.setDepartmentId(updatedTicket.getDepartmentId());
-        existingTicket.setAssignedToUserId(updatedTicket.getAssignedToUserId());
-
-        return repository.saveAndFlush(existingTicket);
+    @Transactional(readOnly = true)
+    public PageResponse<TicketResponse> findAllPagging(Pageable pageable) {
+        Page<TicketResponse> page = ticketRepository.findAll(pageable)
+                .map(ticket -> ticketMapper.toDto(ticket));
+        return PageResponse.from(page);
     }
 
     /**
-     * به‌روزرسانی گروهی تیکت‌ها
+     * دریافت تیکت‌های یک کاربر با صفحه‌بندی.
      */
-    @Transactional
-    public List<Ticket> updateAll(List<Ticket> tickets) {
-        return repository.saveAllAndFlush(tickets);
+    @Transactional(readOnly = true)
+    public PageResponse<TicketResponse> findAllByRequesterUserId(UUID requesterUserId, Pageable pageable) {
+        Page<TicketResponse> page = ticketRepository.findAllByRequesterUserId(requesterUserId, pageable)
+                .map(ticket -> ticketMapper.toDto(ticket));
+        return PageResponse.from(page);
     }
 
-    // ==================== متدهای حذف ====================
     /**
-     * حذف یک تیکت با شناسه
+     * دریافت تیکت‌های یک کارشناس با صفحه‌بندی.
      */
-    @Transactional
+    @Transactional(readOnly = true)
+    public PageResponse<TicketResponse> findAllByAssignedToUserId(UUID assignedToUserId, Pageable pageable) {
+        Page<TicketResponse> page = ticketRepository.findAllByAssignedToUserId(assignedToUserId, pageable)
+                .map(ticket -> ticketMapper.toDto(ticket));
+        return PageResponse.from(page);
+    }
+
+    /**
+     * دریافت تیکت‌ها بر اساس وضعیت با صفحه‌بندی.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<TicketResponse> findAllByStatus(TicketStatus status, Pageable pageable) {
+        Page<TicketResponse> page = ticketRepository.findAllByStatus(status, pageable)
+                .map(ticket -> ticketMapper.toDto(ticket));
+        return PageResponse.from(page);
+    }
+
+    /**
+     * حذف نرم تیکت.
+     */
     public void deleteById(UUID id) {
         Ticket ticket = getTicket(id);
-        repository.delete(ticket);
+        ticket.setDeleted(true);
+        ticket.setDeletedAt(Instant.now());
+        ticketRepository.save(ticket);
     }
 
     /**
-     * حذف گروهی تیکت‌ها بر اساس لیستی از شناسه‌ها
+     * حذف نرم گروهی.
      */
-    @Transactional
     public void deleteAllById(List<UUID> ids) {
-        repository.deleteAllById(ids);
+        ids.forEach(this::deleteById);
     }
 }
