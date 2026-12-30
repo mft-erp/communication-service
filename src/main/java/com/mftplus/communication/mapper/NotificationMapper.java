@@ -12,19 +12,6 @@ import java.util.List;
 
 /**
  * نگاشت بین موجودیت {@link Notification} و DTOهای مربوط به آن.
- *
- * <p>این اینترفیس مسئولیت تبدیل درخواست‌های ایجاد اعلان سیستمی به موجودیت،
- * تبدیل موجودیت اعلان به پاسخ API و تبدیل لیست‌های متناظر را بر عهده دارد.</p>
- *
- * <p>وضعیت اولیه خوانده شدن ({@code read}) و زمان خوانده شدن ({@code readAt})
- * در لایه سرویس و متناسب با چرخه عمر اعلان تعیین و مدیریت می‌گردند.</p>
- *
- * @author communication-team
- * @since 1.0.0
- * @see Notification
- * @see NotificationRequest
- * @see NotificationResponse
- * @see BaseMapper
  */
 @Mapper(
         componentModel = "spring",
@@ -57,6 +44,7 @@ public interface NotificationMapper extends BaseMapper<
 
     @Override
     @BeanMapping(ignoreUnmappedSourceProperties = {
+            "createdAt",
             "createdBy",
             "lastModifiedAt",
             "lastModifiedBy",
