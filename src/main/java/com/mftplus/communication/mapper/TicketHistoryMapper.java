@@ -12,19 +12,6 @@ import java.util.List;
 
 /**
  * نگاشت بین موجودیت {@link TicketHistory} و DTOهای مربوط به آن.
- *
- * <p>این اینترفیس مسئولیت تبدیل درخواست‌های ثبت تغییرات تیکت به موجودیت،
- * تبدیل موجودیت تاریخچه به پاسخ API و تبدیل لیست‌های متناظر را بر عهده دارد.</p>
- *
- * <p>شناسه تیکت ({@code ticketId}) در لایه Service پردازش شده و شیء تیکت متناظر به آن انتساب داده می‌شود.
- * زمان تغییر وضعیت ({@code changedAt}) نیز در سمت سرور تنظیم می‌گردد.</p>
- *
- * @author communication-team
- * @since 1.0.0
- * @see TicketHistory
- * @see TicketHistoryRequest
- * @see TicketHistoryResponse
- * @see BaseMapper
  */
 @Mapper(
         componentModel = "spring",
@@ -49,7 +36,8 @@ public interface TicketHistoryMapper extends BaseMapper<
     @Mapping(target = "deleted", ignore = true)
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "ticket", ignore = true)
-    @Mapping(target = "changedAt", ignore = true)
+    @Mapping(target = "occurredAt", ignore = true)
+    @Mapping(target = "description", source = "details")
     TicketHistory toEntity(TicketHistoryRequest request);
 
     // endregion
@@ -67,6 +55,7 @@ public interface TicketHistoryMapper extends BaseMapper<
             "version"
     })
     @Mapping(target = "ticketId", source = "ticket.id")
+    @Mapping(target = "details", source = "description")
     TicketHistoryResponse toDto(TicketHistory entity);
 
     // endregion
